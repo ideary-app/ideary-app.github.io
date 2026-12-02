@@ -5548,7 +5548,7 @@ async function storeFindMarker() {
   const d = await r.json(); return d.files && d.files[0] ? d.files[0].id : null;
 }
 let storeNeedsRepair = false;
-let storeSkipped = [];
+let storeSkipped = [], storeSizeWarned = {};
 async function storeList() {
   const out = []; let pageToken = "";
   do {
@@ -5597,7 +5597,13 @@ async function storeFolderFor(rootItem, all) {
 }
 async function storeWriteGroup(rootId, items, all) {
   const pos = Math.max(0, all.findIndex(i => storeRootOf(i) === rootId));
-  const body = JSON.stringify({ v: 2, root: rootId, pos, items });
+  let body = JSON.stringify({ v: 2, root: rootId, pos, items });
+  // size guard: a project should be a few MB at most. If one grows (a bug, like the one that made 247 MB),
+  // clean the repeated copies before saving; if it's still big, warn instead of silently growing.
+  if (body.length > 8e6) {
+    items.forEach(compactItem); body = JSON.stringify({ v: 2, root: rootId, pos, items });
+    if (body.length > 15e6 && !storeSizeWarned[rootId]) { storeSizeWarned[rootId] = 1; const t = (items[0] && items[0].titulo) || rootId; syncLog.push(`"${t}" is ${(body.length / 1e6).toFixed(0)} MB`); setTimeout(() => showAlert(`"${t}" is getting very big (${(body.length / 1e6).toFixed(0)} MB) and may stop opening on phones. Go to Settings → Check my data → Repair & shrink, and tell Claude (the developer chat) so the cause gets fixed.`, { title: "Project getting too big" }), 500); }
+  }
   let c = storeFiles[rootId];
   if (c && c.id) {
     const r = await storeApi(`/upload/drive/v3/files/${c.id}?uploadType=media&fields=id,modifiedTime`, { method: "PATCH", headers: { "Content-Type": "application/json; charset=UTF-8" }, body });
@@ -11925,7 +11931,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-02 18:40 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-02 18:30 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {

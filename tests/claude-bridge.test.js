@@ -127,6 +127,13 @@ const applyAll = p => p.evaluate(async () => { for (const b of [...document.quer
   for (const pg of [p]) ok(!pg.errs.length, "no page errors " + pg.errs.join(" "));
   await p.close();
 
+  console.log("Data can't explode over many Claude proposals");
+  p = await page(b);
+  for (let k = 0; k < 6; k++) { await send(p, [{ ideary: 1, id: "g" + k, proyecto: "p1", texto: "n" + k, tipo: "cambios", actions: [{ tipo: "nota", texto: "nota " + k }, { tipo: "editar_paso", id: "C1.S2", actual: "Redactar guion", descripcion: "v" + k }] }]); await applyAll(p); await p.evaluate(() => compactAll()); }
+  const sz = await p.evaluate(() => JSON.stringify(IDEAS).length);
+  ok(sz < 200000, "project stays small after 6 applied proposals (" + Math.round(sz / 1024) + " KB)");
+  await p.close();
+
   await b.close();
   console.log(fails ? `\n${fails} FAILED` : "\nAll passed");
   process.exit(fails ? 1 : 0);
