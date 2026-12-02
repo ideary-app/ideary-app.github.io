@@ -549,3 +549,9 @@ Pedido de Tomas: todo lo que usa IA tiene que adaptarse solo a los cambios de Ge
 - Docs enlazan pasos por título: `docRenameStep` mueve el enlace cuando cambia el título (editar_paso y reorganización de plan). Por eso C1.S7 perdió el guion (se renombró después de adjuntar).
 - [DOC0]: ids de docs se resuelven por id/gdocId, no por identidad de objeto.
 - "Last changes from Claude" re-verifica contra los datos actuales en cada export (el log guarda una copia liviana de cada acción) → si algo se pierde después (p. ej. sync), aparece ✗.
+
+## 2026-12-01 — Crash en iPhone: el proyecto Speck & Frac pesaba 247 MB
+- Causa: el informe "Last changes from Claude" (cbLog) guardaba una copia de cada acción incluyendo `a.snap` (snapshot del proyecto para deshacer), y los snapshots incluían root.cbLog → crecimiento exponencial. Safari en iPhone mataba la pestaña ("A problem repeatedly occurred").
+- Fix: cbRecord guarda solo campos necesarios (whitelist); mentorSnapshot excluye cbLog; compactItem limpia snaps/undo/contenido dentro de cbLog y cbLog/chat/historial dentro de snapshots (prueba: 1.9 MB → 0.7 KB).
+- Archivos >40 MB: en celu no se descargan (error tooBig con aviso "abrí Ideary una vez en una compu"); en compu se descargan, se compactan y se fuerzan a re-escribir (`c.repair`, `storeNeedsRepair` → saveIdeas).
+- Test nuevo: el informe nunca guarda snapshots.

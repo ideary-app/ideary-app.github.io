@@ -5546,11 +5546,12 @@ async function storeFindMarker() {
   const r = await storeApi(`/drive/v3/files?q=${q}&fields=files(id)`); if (!r.ok) throw new Error("Drive lookup failed: " + r.status);
   const d = await r.json(); return d.files && d.files[0] ? d.files[0].id : null;
 }
+let storeNeedsRepair = false;
 async function storeList() {
   const out = []; let pageToken = "";
   do {
     const q = encodeURIComponent(`name='${STORE_FILE}' and trashed=false`);
-    const r = await storeApi(`/drive/v3/files?q=${q}&fields=nextPageToken,files(id,modifiedTime,parents,appProperties)&pageSize=1000${pageToken ? "&pageToken=" + pageToken : ""}`);
+    const r = await storeApi(`/drive/v3/files?q=${q}&fields=nextPageToken,files(id,modifiedTime,parents,appProperties,size)&pageSize=1000${pageToken ? "&pageToken=" + pageToken : ""}`);
     if (!r.ok) throw new Error("Drive list failed: " + r.status);
     const d = await r.json(); out.push(...(d.files || [])); pageToken = d.nextPageToken || "";
   } while (pageToken);
@@ -5565,14 +5566,19 @@ async function storeReadAll() {
     seen.add(root);
     let c = storeFiles[root];
     if (!c || c.id !== f.id || c.modifiedTime !== f.modifiedTime || c.json == null) {
+      const big = +f.size > 40e6, phone = /iPhone|iPad|Android/i.test(navigator.userAgent) || (window.matchMedia && matchMedia("(pointer: coarse)").matches && innerWidth < 900);
+      if (big && phone) { const e = new Error(`One project's data in Drive grew too big for a phone (${Math.round(f.size / 1e6)} MB, from a bug that's fixed now). Open Ideary once on a computer: it repairs the file automatically, and then the phone works again.`); e.tooBig = true; throw e; }
       const r = await storeApi(`/drive/v3/files/${f.id}?alt=media`); if (!r.ok) throw new Error("Couldn't read a project from Drive: " + r.status);
       const d = await r.json();
+      if (big && Array.isArray(d.items)) { d.items.forEach(compactItem); storeNeedsRepair = true; }
       c = storeFiles[root] = { id: f.id, folder: (f.parents || [])[0], modifiedTime: f.modifiedTime, pos: d.pos, json: JSON.stringify(Array.isArray(d.items) ? d.items : []) };
+      if (big) c.repair = true;
     }
     items.push({ pos: c.pos == null ? 1e9 : c.pos, list: JSON.parse(c.json) });
   }
   // a file we just wrote may not be listed yet (Drive's list lags a little): keep it instead of forgetting it
   Object.keys(storeFiles).forEach(k => { if (seen.has(k)) return; const c = storeFiles[k]; if (c.json != null && Date.now() - Date.parse(c.modifiedTime || 0) < 180000) items.push({ pos: c.pos == null ? 1e9 : c.pos, list: JSON.parse(c.json) }); else delete storeFiles[k]; });
+  if (storeNeedsRepair) { storeNeedsRepair = false; setTimeout(() => { try { compactAll(); saveIdeas(); showToast && showToast("Repaired your data in Drive (it had grown too big)."); } catch (e) {} }, 4000); }
   return items.sort((a, b) => a.pos - b.pos).flatMap(g => g.list); // keep the order the app had
 }
 async function storeFolderFor(rootItem, all) {
@@ -5609,7 +5615,7 @@ async function storeWriteAll(list) {
   const groups = storeGroups(list);
   for (const [root, items] of Object.entries(groups)) {
     const c = storeFiles[root], pos = Math.max(0, list.findIndex(i => storeRootOf(i) === root));
-    if (c && c.json === JSON.stringify(items) && (c.pos === pos || Math.abs((c.pos || 0) - pos) < 1)) continue;
+    if (c && !c.repair && c.json === JSON.stringify(items) && (c.pos === pos || Math.abs((c.pos || 0) - pos) < 1)) continue;
     await storeWriteGroup(root, items, list);
   }
   for (const root of Object.keys(storeFiles)) {
@@ -5724,6 +5730,10 @@ function snapshotOf(list) { const m = {}; (list || []).forEach(i => { if (i && i
 // and history kept copies of the chats that held those copies). Only recent undos are kept.
 function compactItem(i) {
   let n = 0;
+  const strip = o => { if (o && typeof o === "object") ["chat", "historial", "cbLog", "bocetos"].forEach(k => { if (o[k] !== undefined && k !== "bocetos") { delete o[k]; n++; } }); };
+  (i.cbLog || []).forEach(e => (e.res || []).forEach(r => { if (r.a) { if (r.a.snap) { delete r.a.snap; n++; } if (r.a.undo) { delete r.a.undo; n++; } if (r.a.contenido) delete r.a.contenido; } }));
+  if ((i.cbLog || []).length > 8) i.cbLog = i.cbLog.slice(-8);
+  (i.chat || []).forEach(m => { (m.actions || []).forEach(a => { if (a.snap && a.snap.items) a.snap.items.forEach(strip); }); if (m.undo && m.undo.items) m.undo.items.forEach(strip); });
   (i.historial || []).forEach(e => (e.antes || []).forEach(o => { if (o && (o.chat || o.historial)) { delete o.chat; delete o.historial; n++; } }));
   const withUndo = (i.chat || []).map((m, k) => (m.undo || (m.actions || []).some(a => a.snap)) ? k : -1).filter(k => k >= 0);
   const keep = new Set(withUndo.slice(-2)); // the last two proposals stay undoable one by one
@@ -6004,6 +6014,7 @@ async function initDriveSync(ideasParaCrearSiNoExiste) {
     driveLoadSettings().then(() => syncImages());
   } catch (e) {
     console.error("Could not sync with Drive:", e);
+    if (e && e.tooBig) { setSyncStatus("Drive data too big for this phone — open Ideary on a computer once to repair it.", true); showAlert(e.message, { title: "Needs a quick repair" }); driveConnecting = false; updateDriveButtonUI(); return; }
     setSyncStatus("Could not connect to Google Drive. Working in local mode.", true);
   }
 }
@@ -9597,7 +9608,7 @@ function pcSaveEdit(k, j) {
    "Undo" on that reply puts everything back as it was. Kept on the last 5 replies that changed things. */
 function mentorSnapshot(item) {
   const root = pendRoot(item), ids = [root.id].concat(isProject(root) ? projectChapters(root).map(c => c.id) : []);
-  return { root: root.id, items: ids.map(id => { const o = JSON.parse(JSON.stringify(IDEAS.find(i => i.id === id))); delete o.chat; delete o.historial; delete o.bocetos; return o; }) };
+  return { root: root.id, items: ids.map(id => { const o = JSON.parse(JSON.stringify(IDEAS.find(i => i.id === id))); delete o.chat; delete o.historial; delete o.bocetos; delete o.cbLog; return o; }) };
 }
 function restoreMentorSnapshot(snap) {
   const keep = new Set(snap.items.map(o => o.id)), root = IDEAS.find(i => i.id === snap.root);
@@ -10292,7 +10303,7 @@ function cbRecord(pid, k) {
   const proj = IDEAS.find(i => i.id === pid), m = proj && proj.chat && proj.chat[k]; if (!m || !m.fromClaude) return;
   const root = pendRoot(proj), entry = { at: new Date().toISOString(), id: m.cbId || "", texto: String(m.text || "").slice(0, 160), res: [] };
   if (m.reorg) entry.res.push({ c: "Plan reorganization", ok: m.reorgDone ? true : m.reorgSkip ? null : null, note: m.reorgDone ? "applied" : m.reorgSkip ? "skipped by the person" : "not applied yet" });
-  (m.actions || []).forEach(a => { const v = cbVerify(root, a); const slim = Object.assign({}, a); delete slim.contenido; delete slim.porque; entry.res.push({ c: a.cambio || a.tipo, t: a.tipo, ok: v.ok, note: v.note || "", a: slim }); });
+  (m.actions || []).forEach(a => { const v = cbVerify(root, a); const slim = {}; ["tipo", "id", "actual", "paso", "texto", "descripcion", "titulo", "estado", "capitulo", "doc", "reemplaza", "a", "done", "_pin", "_steps", "_step", "_loc", "_gdoc", "_ok"].forEach(k => { if (a[k] !== undefined) slim[k] = a[k]; }); if (slim.pasos) delete slim.pasos; entry.res.push({ c: a.cambio || a.tipo, t: a.tipo, ok: v.ok, note: v.note || "", a: slim }); });
   entry.health = cbHealth(root);
   root.cbLog = (root.cbLog || []).filter(e => !(e.id && e.id === entry.id)).concat([entry]).slice(-8);
 }
@@ -11867,7 +11878,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-11-26 20:30 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-01 23:10 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {

@@ -66,6 +66,7 @@ const applyAll = p => p.evaluate(async () => { for (const b of [...document.quer
   ok(r.dec.join("|") === "nueva|Algo decidido", "decision removed + question turned into decision");
   ok(r.notas === 1 && r.refs2 === 1 && r.about === "nuevo about", "duplicate note removed, reference moved, about edited");
   ok(r.desc === "Borrador 5" && r.work === "w", "description edited, work kept");
+  ok(await p.evaluate(() => !/"snap"/.test(JSON.stringify(IDEAS.find(i => i.id === "p1").cbLog))), "report never stores undo snapshots (data must not grow)");
   ok(r.log && r.log.res.every(x => x.ok === true), "report: everything ✓ " + JSON.stringify(r.log && r.log.res.filter(x => x.ok !== true)));
   await p.close();
 
