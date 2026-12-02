@@ -557,3 +557,4 @@ Pedido de Tomas: todo lo que usa IA tiene que adaptarse solo a los cambios de Ge
 - Test nuevo: el informe nunca guarda snapshots.
 - Celu: en vez de abortar todo, salta solo el proyecto gigante (no lo reescribe ni lo borra) y carga el resto, con aviso.
 - Compactación también limpia cbLog dentro de historial[].antes; snapForUndo ya no copia cbLog.
+- Settings → Check my data → '🧹 Repair & shrink' (repairData): copia de seguridad server-side (files.copy) de archivos >5MB, compacta, compara conteos de contenido antes/después (aborta si algo baja), reescribe todo y lee tamaños de Drive.

@@ -4782,6 +4782,7 @@ SHIPPING CHANGES
       <div class="settings-h">Check my data</div>
       <div class="form-hint" style="margin-bottom:6px">If something doesn't show up or syncing feels slow, this shows what's on this device and what takes the most space.</div>
       <button type="button" class="stuck-btn" onclick="runDataCheck()">🔍 Check now</button>
+      <button type="button" class="stuck-btn" onclick="repairData(this)" title="Removes repeated copies (old undo snapshots) and shows what your projects contain before and after">🧹 Repair &amp; shrink</button>
       <pre id="data-check" class="data-check"></pre>
     </div>
     <div class="settings-section" id="settings-claude">
@@ -10376,6 +10377,49 @@ async function openDocsList(id) {
   const pick = await showChoice("Your documents in this project:", all.map(({ x, d }, n) => ({ label: `📄 ${d.titulo}${x !== root ? " · " + x.titulo : ""}`, value: String(n) })), { title: "Documents" });
   if (pick != null) { const a = all[+pick]; openDoc(a.x.id, a.d.id); }
 }
+// What a project actually contains (the things you made), to prove a repair didn't lose anything.
+function contentCounts(list) {
+  const c = { items: 0, steps: 0, stepNotes: 0, attachments: 0, notes: 0, decisions: 0, questions: 0, references: 0, documents: 0, chatMessages: 0, text: 0 };
+  (list || []).forEach(i => {
+    c.items++;
+    (i.fases || []).forEach(f => (f.pasos || []).forEach(st => { c.steps++; if (st && st.trabajo) { c.stepNotes++; c.text += String(st.trabajo).length; } c.attachments += ((st && st.adjuntos) || []).length; }));
+    c.notas = 0; c.notes += (i.notas || []).length; c.decisions += (i.decisiones || []).length; c.questions += (i.cosasAResolver || []).length;
+    c.references += (i.referencias || []).length; c.documents += docsOf(i).length; c.chatMessages += (i.chat || []).length;
+    c.text += String(i.descripcion || "").length;
+  });
+  delete c.notas; return c;
+}
+async function repairData(btn) {
+  const el = document.getElementById("data-check");
+  if (!driveReady || !storeV2) { showAlert("Connect Google Drive first.", { title: "Repair" }); return; }
+  btn.disabled = true; const was = btn.textContent; btn.textContent = "Repairing…"; keepAwake(true);
+  try {
+    const before = contentCounts(IDEAS);
+    const list0 = await storeList(), size0 = {}; list0.forEach(f => { const r = f.appProperties && f.appProperties.idearyRoot; if (r) size0[r] = +f.size || 0; });
+    // 1) a backup copy of every big file, made by Google on its side (nothing is downloaded)
+    const stamp = new Date().toISOString().slice(0, 10), backups = [];
+    for (const f of list0) { if ((+f.size || 0) < 5e6) continue;
+      const r = await storeApi(`/drive/v3/files/${f.id}/copy?fields=id,name`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: `ideary-project.BACKUP-before-repair-${stamp}.json`, appProperties: { idearyRoot: null, ideary: null } }) });
+      if (r.ok) backups.push((await r.json()).name); }
+    // 2) shrink: remove only repeated copies (old undo snapshots, copies inside history and the Claude report)
+    compactAll();
+    const after = contentCounts(IDEAS);
+    const lost = Object.keys(before).filter(k => after[k] < before[k]);
+    if (lost.length) throw new Error("Stopped: the count of " + lost.join(", ") + " would go down. Nothing was written.");
+    // 3) write every project again and read the sizes back from Drive
+    Object.values(storeFiles).forEach(c => { c.repair = true; });
+    await storeWriteAll(IDEAS);
+    const list1 = await storeList(), name = id => { const it = IDEAS.find(i => String(i.id) === String(id)); return it ? it.titulo : id; };
+    const rows = list1.map(f => { const r = f.appProperties && f.appProperties.idearyRoot; return r ? `  ${String(name(r)).slice(0, 28).padEnd(28)} ${(size0[r] / 1e6 || 0).toFixed(1).padStart(7)} MB → ${((+f.size || 0) / 1e6).toFixed(1)} MB` : null; }).filter(Boolean);
+    const L = ["✅ Repaired.", "", "Size in Drive (before → after):", ...rows, "", "What your projects contain (before = after, nothing lost):",
+      ...Object.keys(before).map(k => `  ${k.padEnd(14)} ${String(before[k]).padStart(7)} = ${after[k]}`),
+      "", backups.length ? `Backup copies in your Drive (just in case): ${backups.join(", ")}` : "No big files needed a backup."];
+    if (el) el.textContent = L.join("\n");
+    showToast && showToast("Repaired — see the summary in Settings → Check my data");
+  } catch (e) { if (el) el.textContent = "⚠ " + e.message; showAlert(e.message, { title: "Repair" }); }
+  finally { btn.disabled = false; btn.textContent = was; keepAwake(false); }
+}
+
 function runDataCheck() {
   const el = document.getElementById("data-check"); if (!el) return;
   const sizes = [], kb = n => (n / 1024).toFixed(0) + " KB";
@@ -11881,7 +11925,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-02 18:20 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-02 18:40 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {
