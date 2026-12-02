@@ -5737,7 +5737,7 @@ function compactItem(i) {
   (i.cbLog || []).forEach(e => (e.res || []).forEach(r => { if (r.a) { if (r.a.snap) { delete r.a.snap; n++; } if (r.a.undo) { delete r.a.undo; n++; } if (r.a.contenido) delete r.a.contenido; } }));
   if ((i.cbLog || []).length > 8) i.cbLog = i.cbLog.slice(-8);
   (i.chat || []).forEach(m => { (m.actions || []).forEach(a => { if (a.snap && a.snap.items) a.snap.items.forEach(strip); }); if (m.undo && m.undo.items) m.undo.items.forEach(strip); });
-  (i.historial || []).forEach(e => (e.antes || []).forEach(o => { if (o && (o.chat || o.historial)) { delete o.chat; delete o.historial; n++; } }));
+  (i.historial || []).forEach(e => (e.antes || []).forEach(o => { if (o && (o.chat || o.historial || o.cbLog)) { delete o.chat; delete o.historial; delete o.cbLog; n++; } }));
   const withUndo = (i.chat || []).map((m, k) => (m.undo || (m.actions || []).some(a => a.snap)) ? k : -1).filter(k => k >= 0);
   const keep = new Set(withUndo.slice(-2)); // the last two proposals stay undoable one by one
   (i.chat || []).forEach((m, k) => {
@@ -7245,7 +7245,7 @@ function diffPlan(before, after) {
 let lastSaved = new Map();
 function refreshLastSaved() { lastSaved = new Map(IDEAS.map(i => [i.id, JSON.stringify(i)])); }
 function snapForUndo(idea) {
-  const strip = j => { const o = JSON.parse(j); delete o.bocetos; delete o.historial; delete o.chat; return o; };
+  const strip = j => { const o = JSON.parse(j); delete o.bocetos; delete o.historial; delete o.chat; delete o.cbLog; return o; };
   const ids = [idea.id].concat(isProject(idea) ? [...lastSaved.keys()].filter(id => { try { return JSON.parse(lastSaved.get(id)).proyectoId === idea.id; } catch (e) { return false; } }) : []);
   return ids.filter(id => lastSaved.has(id)).map(id => strip(lastSaved.get(id)));
 }
@@ -11881,7 +11881,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-02 00:40 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-02 18:20 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {

@@ -556,3 +556,4 @@ Pedido de Tomas: todo lo que usa IA tiene que adaptarse solo a los cambios de Ge
 - Archivos >40 MB: en celu no se descargan (error tooBig con aviso "abrí Ideary una vez en una compu"); en compu se descargan, se compactan y se fuerzan a re-escribir (`c.repair`, `storeNeedsRepair` → saveIdeas).
 - Test nuevo: el informe nunca guarda snapshots.
 - Celu: en vez de abortar todo, salta solo el proyecto gigante (no lo reescribe ni lo borra) y carga el resto, con aviso.
+- Compactación también limpia cbLog dentro de historial[].antes; snapForUndo ya no copia cbLog.
