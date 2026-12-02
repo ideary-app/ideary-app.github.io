@@ -5547,6 +5547,7 @@ async function storeFindMarker() {
   const d = await r.json(); return d.files && d.files[0] ? d.files[0].id : null;
 }
 let storeNeedsRepair = false;
+let storeSkipped = [];
 async function storeList() {
   const out = []; let pageToken = "";
   do {
@@ -5567,7 +5568,8 @@ async function storeReadAll() {
     let c = storeFiles[root];
     if (!c || c.id !== f.id || c.modifiedTime !== f.modifiedTime || c.json == null) {
       const big = +f.size > 40e6, phone = /iPhone|iPad|Android/i.test(navigator.userAgent) || (window.matchMedia && matchMedia("(pointer: coarse)").matches && innerWidth < 900);
-      if (big && phone) { const e = new Error(`One project's data in Drive grew too big for a phone (${Math.round(f.size / 1e6)} MB, from a bug that's fixed now). Open Ideary once on a computer: it repairs the file automatically, and then the phone works again.`); e.tooBig = true; throw e; }
+      // too big for a phone: leave that one project untouched in Drive (never rewritten or deleted from here) and load the rest
+      if (big && phone) { storeSkipped.push(Math.round(f.size / 1e6)); continue; }
       const r = await storeApi(`/drive/v3/files/${f.id}?alt=media`); if (!r.ok) throw new Error("Couldn't read a project from Drive: " + r.status);
       const d = await r.json();
       if (big && Array.isArray(d.items)) { d.items.forEach(compactItem); storeNeedsRepair = true; }
@@ -5578,6 +5580,7 @@ async function storeReadAll() {
   }
   // a file we just wrote may not be listed yet (Drive's list lags a little): keep it instead of forgetting it
   Object.keys(storeFiles).forEach(k => { if (seen.has(k)) return; const c = storeFiles[k]; if (c.json != null && Date.now() - Date.parse(c.modifiedTime || 0) < 180000) items.push({ pos: c.pos == null ? 1e9 : c.pos, list: JSON.parse(c.json) }); else delete storeFiles[k]; });
+  if (storeSkipped.length) { const mb = storeSkipped.join(", "); storeSkipped = []; setTimeout(() => showAlert(`One project (${mb} MB in Drive, from a bug that's fixed now) is too big to open on a phone, so it's hidden here for now — nothing was lost. Open Ideary once on a computer: it repairs that project automatically and it comes back here too.`, { title: "One project needs a quick repair" }), 1500); }
   if (storeNeedsRepair) { storeNeedsRepair = false; setTimeout(() => { try { compactAll(); saveIdeas(); showToast && showToast("Repaired your data in Drive (it had grown too big)."); } catch (e) {} }, 4000); }
   return items.sort((a, b) => a.pos - b.pos).flatMap(g => g.list); // keep the order the app had
 }
@@ -11878,7 +11881,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-01 23:10 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-02 00:40 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {

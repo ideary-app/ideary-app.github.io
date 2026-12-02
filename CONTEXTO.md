@@ -555,3 +555,4 @@ Pedido de Tomas: todo lo que usa IA tiene que adaptarse solo a los cambios de Ge
 - Fix: cbRecord guarda solo campos necesarios (whitelist); mentorSnapshot excluye cbLog; compactItem limpia snaps/undo/contenido dentro de cbLog y cbLog/chat/historial dentro de snapshots (prueba: 1.9 MB → 0.7 KB).
 - Archivos >40 MB: en celu no se descargan (error tooBig con aviso "abrí Ideary una vez en una compu"); en compu se descargan, se compactan y se fuerzan a re-escribir (`c.repair`, `storeNeedsRepair` → saveIdeas).
 - Test nuevo: el informe nunca guarda snapshots.
+- Celu: en vez de abortar todo, salta solo el proyecto gigante (no lo reescribe ni lo borra) y carga el resto, con aviso.
