@@ -5854,12 +5854,21 @@ function getDriveSession() {
 function setDriveSession(email) {
   try { localStorage.setItem(DRIVE_SESSION_KEY, JSON.stringify({ email: email || null })); } catch (e) {}
 }
+// The device copy lives in localStorage when it fits (~5 MB) and ALWAYS in IndexedDB too (no practical limit),
+// so a big account still opens instantly with its data instead of an empty, "logged out" home.
+let driveCacheMem = null;
+async function loadDriveCacheIdb() { try { const v = await idbGet("drivecache"); if (v) driveCacheMem = typeof v === "string" ? JSON.parse(v) : v; } catch (e) {} }
 function readDriveCache() {
-  try { return JSON.parse(localStorage.getItem(DRIVE_CACHE_KEY) || "null"); } catch (e) { return null; }
+  let ls = null; try { ls = JSON.parse(localStorage.getItem(DRIVE_CACHE_KEY) || "null"); } catch (e) {}
+  if (ls && Array.isArray(ls.ideas)) return ls;
+  if (driveCacheMem && Array.isArray(driveCacheMem.ideas)) return Object.assign({}, driveCacheMem, ls ? { pending: ls.pending || driveCacheMem.pending, email: ls.email || driveCacheMem.email } : {});
+  return ls;
 }
 function writeDriveCache(pending) {
   if (!STORAGE_OK) return;
   const prev = readDriveCache();
+  const full = { email: currentUserEmail || (prev && prev.email) || null, fileId: driveFileId || (prev && prev.fileId) || null, ideas: IDEAS, base: driveBase, pending: !!pending || (pending === undefined && !!(prev && prev.pending)) };
+  try { driveCacheMem = JSON.parse(JSON.stringify(full)); idbPut("drivecache", JSON.stringify(full)); } catch (e) {}
   try {
     localStorage.setItem(DRIVE_CACHE_KEY, JSON.stringify({
       email: currentUserEmail || (prev && prev.email) || null,
@@ -11931,7 +11940,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-02 18:30 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-22 20:20 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {
@@ -15613,18 +15622,15 @@ updateDriveButtonUI();
 // so the user doesn't see a confusing "empty / logged out" flash.
 if (typeof POPOUT !== "undefined" && POPOUT) {
   // pop-out windows don't sync on their own; the main window does
-} else if (getSavedToken()) {
-  showDriveLoadingOverlay();
-  initDriveSync().finally(() => hideDriveLoadingOverlay());
-} else if (getDriveSession() && IS_DESKTOP) {
-  // desktop: get a new token quietly from the saved sign-in
-  showDriveLoadingOverlay();
-  deskGoogleToken(false).then(ok => ok ? initDriveSync() : enterDriveExpired()).finally(() => hideDriveLoadingOverlay());
-} else if (getDriveSession()) {
-  // Remembered session with an expired token: show cached Drive ideas
-  // and offer a one-tap reconnect instead of looking logged out.
-  enterDriveExpired();
-}
+} else loadDriveCacheIdb().then(() => {
+  // with a device copy: show it right away and sync in the background (no blocking overlay)
+  const c = readDriveCache(), hasCopy = !!(c && Array.isArray(c.ideas) && c.ideas.length);
+  if (hasCopy && !IDEAS.length && (getSavedToken() || getDriveSession())) { IDEAS = c.ideas; IDEAS.forEach(migrateFasesIfNeeded); if (c.email) currentUserEmail = c.email; driveConnecting = true; render(); updateDriveButtonUI(); }
+  const ov = f => { if (!hasCopy) showDriveLoadingOverlay(); return Promise.resolve().then(f).finally(() => { hideDriveLoadingOverlay(); driveConnecting = false; updateDriveButtonUI(); }); };
+  if (getSavedToken()) ov(() => initDriveSync());
+  else if (getDriveSession() && IS_DESKTOP) ov(() => deskGoogleToken(false).then(ok => ok ? initDriveSync() : enterDriveExpired()));
+  else if (getDriveSession()) { driveConnecting = false; enterDriveExpired(); }
+});
 
 if (!POPOUT && !IS_DESKTOP) maybeShowInstallBanner();
 if (!POPOUT) maybeShowHowto();

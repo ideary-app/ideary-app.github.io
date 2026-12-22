@@ -559,3 +559,8 @@ Pedido de Tomas: todo lo que usa IA tiene que adaptarse solo a los cambios de Ge
 - Compactación también limpia cbLog dentro de historial[].antes; snapForUndo ya no copia cbLog.
 - Settings → Check my data → '🧹 Repair & shrink' (repairData): copia de seguridad server-side (files.copy) de archivos >5MB, compacta, compara conteos de contenido antes/después (aborta si algo baja), reescribe todo y lee tamaños de Drive.
 - Guardia de tamaño en storeWriteGroup: >8 MB compacta antes de guardar; >15 MB avisa (una vez) y registra en syncLog. Test: 6 propuestas aplicadas no hacen crecer el proyecto.
+
+## 2026-12-22 — Reconectar Drive: datos al instante, sin home vacío
+- Causa: la copia local vivía solo en localStorage (~5 MB). Con ~6 MB de datos no entraba → ideas:null → al volver/reconectar no había nada que mostrar y el home quedaba vacío/"deslogueado" con overlay hasta bajar todo de Drive.
+- Ahora la copia completa se guarda SIEMPRE también en IndexedDB ("drivecache", `loadDriveCacheIdb`/`driveCacheMem`); readDriveCache usa localStorage o, si no entra, la de IndexedDB.
+- Arranque: primero carga la copia de IndexedDB, muestra los datos al toque con "Syncing…" y sincroniza en segundo plano; el overlay bloqueante solo aparece si no hay copia en el dispositivo.
