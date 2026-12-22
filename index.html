@@ -3016,7 +3016,7 @@ SHIPPING CHANGES
       background-size: auto, 120px 70px !important;
       border-bottom: none !important;
       box-shadow: 0 6px 12px rgba(0,0,0,.25) !important;
-      padding: 6px 14px 16px !important;
+      padding: 12px 14px 22px !important;
     }
     [data-theme="dark"] .mobile-header { background-color: #b95447 !important; }
     /* zipper teeth + tape along the bottom */
@@ -4289,9 +4289,9 @@ SHIPPING CHANGES
   .bottom-nav { display: none; }
   @media (max-width: 860px) {
     .bottom-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; align-items: flex-end; justify-content: space-around;
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); background: var(--case-bg, #5a3a22); background-image: var(--case-img, none); background-size: var(--case-size, auto);
+      padding: 2px 6px calc(2px + env(safe-area-inset-bottom, 0px) * .6); background: var(--case-bg, #5a3a22); background-image: var(--case-img, none); background-size: var(--case-size, auto);
       box-shadow: 0 -3px 10px rgba(0,0,0,.28); border-top: 2px dashed rgba(255,255,255,.25); }
-    .bottom-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; color: rgba(255,255,255,.78); font: 600 .66rem var(--sans); letter-spacing: .02em; padding: 4px 0; min-height: 48px; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .bottom-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; color: rgba(255,255,255,.78); font: 600 .66rem var(--sans); letter-spacing: .02em; padding: 3px 0; min-height: 44px; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .bottom-nav button.on { color: #fff; }
     .bottom-nav button.on svg { filter: drop-shadow(0 0 4px rgba(255,255,255,.35)); }
     .bottom-nav .bn-new { flex: 0 0 auto; padding: 0 6px; }
@@ -4299,7 +4299,7 @@ SHIPPING CHANGES
     html[data-case="black"] .bottom-nav .bn-plus, html[data-case="custom"][data-cc-tone="dark"] .bottom-nav .bn-plus { color: #1f1f21; }
     html[data-case="custom"][data-cc-tone="light"] .bottom-nav .bn-plus { color: #f3f1ec; }
     html[data-case="custom"][data-cc-tone="light"] .bottom-nav button { color: rgba(0,0,0,.6); } html[data-case="custom"][data-cc-tone="light"] .bottom-nav button.on { color: #000; }
-    body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+    body { padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
     /* the header keeps search; menu and + now live in the bottom bar */
     .mobile-header .mobile-menu-btn, .mobile-header .mobile-icon-btn { display: none !important; }
     .mobile-search-wrap { margin-left: 0 !important; }
@@ -4313,9 +4313,9 @@ SHIPPING CHANGES
   }
 
   /* iPhone installed app (status bar over the page): keep everything below the clock/notch */
-  .mobile-header { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; }
+  .mobile-header { padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important; }
   /* iOS blurs/dims a band under the clock in installed apps: give the search bar extra room there */
-  @media (display-mode: standalone) { .mobile-header { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; } }
+  @media (display-mode: standalone) { .mobile-header { padding-top: calc(22px + env(safe-area-inset-top, 0px)) !important; } }
   .sidebar { padding-top: env(safe-area-inset-top, 0px); }
   @media (max-width: 600px) {
     #pc-overlay .modal-box, #step-overlay .modal-box, #nc-overlay .modal-box, #chats-overlay .modal-box, #settings-overlay .modal-box { padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important; }
@@ -4489,6 +4489,7 @@ SHIPPING CHANGES
 .cb-badge { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--rust, #b5532a); color: #fff; font-size: 10px; line-height: 16px; text-align: center; padding: 0 4px; font-weight: 700; display: none; }
 .cb-hdr-m { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; border: none; margin-left: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; background: #f2c94c; color: #1f2430; outline: 1.5px dashed rgba(31,36,48,.5); outline-offset: -4px; box-shadow: 0 2px 3px rgba(0,0,0,.3); }
 @media (min-width: 861px) { .cb-hdr-m { display: none !important; } }
+.mobile-header-top .cb-hdr-m { align-self: stretch; height: auto; width: auto; aspect-ratio: 1 / 1; min-width: 36px; outline-offset: -3px; }
 .cb-hdr.checking svg path:last-child, .cb-hdr.checking svg path:nth-child(3) { animation: cbDrop 0.9s ease-in-out infinite; }
 @keyframes cbDrop { 0%,100% { transform: translateY(-2px); opacity: .5; } 50% { transform: translateY(1px); opacity: 1; } }
 .cb-item { border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; background: rgba(255,255,255,.35); }
@@ -11944,7 +11945,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-22 20:55 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-22 21:10 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {
