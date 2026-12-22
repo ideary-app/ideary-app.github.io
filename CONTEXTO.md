@@ -567,3 +567,4 @@ Pedido de Tomas: todo lo que usa IA tiene que adaptarse solo a los cambios de Ge
 - Panel de Claude en mobile: título en una línea, 'Check now' en su propia fila abajo del texto, el modal se ajusta al contenido (sin hoja vacía gigante).
 - Header mobile más bajo: padding-top 6px + safe-area (antes 22px en app instalada), abajo 16px (antes 22px). El cierre sigue entrando.
 - Revertido el achique del header (Tomas se refería a la barra de abajo). Barra de navegación inferior más baja (padding 2px, botones 44px, safe-area x0.6). Botón de Claude del header del mismo alto que el buscador.
+- Check now con la sesión de Google vencida: en vez de listar 'Session expired' por proyecto, pide Reconectar y reintenta solo.

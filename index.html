@@ -10224,7 +10224,9 @@ function cbUpdateBadge() {
 }
 function openClaudeInbox(only) { cbOnly = only || null; renderClaudeInbox(); document.getElementById("cb-overlay").classList.add("open"); cbRefreshInbox(); }
 function closeClaudeInbox() { document.getElementById("cb-overlay").classList.remove("open"); }
-async function cbRefreshInbox(btn) { document.querySelectorAll(".cb-hdr").forEach(b => b.classList.add("checking")); if (btn) { lockBtn(btn); btn.disabled = true; btn.textContent = "Checking…"; } let r = "ok"; try { r = await cbExport(true); } finally { if (btn) { btn.disabled = false; btn.textContent = "↻ Check now"; } renderClaudeInbox(); document.querySelectorAll(".cb-hdr").forEach(b => b.classList.remove("checking")); } if (r === "off") showAlert("Turn on \"Keep my projects readable for Claude\" in Settings → Claude first (and connect Google Drive).", { title: "Claude is off on this device" }); else if (r && r !== "ok" && r !== "busy") showAlert("Something failed while updating Claude's files: " + r, { title: "Claude" }); }
+async function cbRefreshInbox(btn) { document.querySelectorAll(".cb-hdr").forEach(b => b.classList.add("checking")); if (btn) { lockBtn(btn); btn.disabled = true; btn.textContent = "Checking…"; } if (driveExpired || !accessToken) { document.querySelectorAll(".cb-hdr").forEach(b => b.classList.remove("checking")); if (btn) { btn.disabled = false; btn.textContent = "↻ Check now"; } const go = await showConfirm("Your Google session paused (Google asks again every so often). Reconnect, and I'll check Claude right after.", { title: "Reconnect first", confirmLabel: "Reconnect", cancelLabel: "Later" }); if (go) { await reconnectDrive(); if (driveReady) return cbRefreshInbox(btn); } return; }
+  let r = "ok"; try { r = await cbExport(true); } finally { if (btn) { btn.disabled = false; btn.textContent = "↻ Check now"; } renderClaudeInbox(); document.querySelectorAll(".cb-hdr").forEach(b => b.classList.remove("checking")); } if (r === "off") showAlert("Turn on \"Keep my projects readable for Claude\" in Settings → Claude first (and connect Google Drive).", { title: "Claude is off on this device" }); else if (r && /session expired|401/i.test(r)) { const go = await showConfirm("Your Google session paused while updating Claude's files. Reconnect and try again?", { title: "Reconnect first", confirmLabel: "Reconnect", cancelLabel: "Later" }); if (go) { await reconnectDrive(); if (driveReady) return cbRefreshInbox(btn); } }
+  else if (r && r !== "ok" && r !== "busy") showAlert("Something failed while updating Claude's files: " + r, { title: "Claude" }); }
 function renderClaudeInbox() {
   const el = document.getElementById("cb-list"); if (!el) return;
   const all = cbPending(), list = cbOnly ? all.filter(x => x.p.id === cbOnly) : all;
@@ -11945,7 +11947,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-22 21:10 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-22 21:20 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {
