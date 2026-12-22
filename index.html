@@ -4421,6 +4421,9 @@ SHIPPING CHANGES
 #dialog-overlay { z-index: 400; }
 #cb-overlay { z-index: 220; }
 #cb-list { overflow-x: hidden; }
+.cb-bar { display: flex; justify-content: flex-start; padding: 2px 0 8px; border-bottom: 1px dashed var(--line-strong); margin-bottom: 6px; }
+.cb-box .modal-title { font-size: clamp(1.5rem, 6vw, 2rem); }
+#cb-list:has(.cb-empty) { flex: 0 0 auto; }
 #cb-list, #cb-list * { overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
 #cb-list pre, #cb-list code { white-space: pre-wrap; }
 #cb-list .cb-item { max-width: 100%; box-sizing: border-box; }
@@ -5039,8 +5042,9 @@ SHIPPING CHANGES
   </div>
 </div>
 <div class="modal-overlay" id="cb-overlay" onclick="if(event.target===this)closeClaudeInbox()">
-  <div class="modal-box" style="max-width:760px;height:min(90vh,860px);display:flex;flex-direction:column">
-    <div class="modal-head" style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1"><div class="modal-title">Updates from Claude</div><div class="form-hint" style="margin:2px 0 0">What you agreed with Claude, ready to add to your projects. Nothing changes until you tap Apply.</div></div><button type="button" class="stuck-btn" style="margin:0" onclick="cbRefreshInbox(this)">↻ Check now</button><button class="modal-close" onclick="closeClaudeInbox()" aria-label="Close">×</button></div>
+  <div class="modal-box cb-box" style="max-width:760px;max-height:min(90vh,860px);display:flex;flex-direction:column">
+    <div class="modal-head cb-head" style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1;min-width:0"><div class="modal-title" style="white-space:nowrap">Updates from Claude</div><div class="form-hint" style="margin:2px 0 0">What you agreed with Claude, ready to add to your projects. Nothing changes until you tap Apply.</div></div><button class="modal-close" onclick="closeClaudeInbox()" aria-label="Close">×</button></div>
+    <div class="cb-bar"><button type="button" class="stuck-btn" style="margin:0" onclick="cbRefreshInbox(this)">↻ Check now</button></div>
     <div id="cb-list" style="overflow-y:auto;flex:1;padding:4px 2px 12px"></div>
   </div>
 </div>
@@ -10225,7 +10229,7 @@ function renderClaudeInbox() {
   const all = cbPending(), list = cbOnly ? all.filter(x => x.p.id === cbOnly) : all;
   const others = all.length - list.length;
   if (!list.length && others) { cbOnly = null; return renderClaudeInbox(); }
-  if (!list.length) { el.innerHTML = `<div class="step-empty" style="margin:30px 10px;text-align:center">Nothing new from Claude.<br><span class="form-hint">When you agree on changes with Claude, ask it to "send them to Ideary". They'll show up here.</span></div>`; cbUpdateBadge(); return; }
+  if (!list.length) { el.innerHTML = `<div class="step-empty cb-empty" style="margin:18px 10px 10px;text-align:center">Nothing new from Claude.<br><span class="form-hint">When you agree on changes with Claude, ask it to "send them to Ideary". They'll show up here.</span></div>`; cbUpdateBadge(); return; }
   el.innerHTML = list.map(({ p, m, k }) => {
     const pid = escapeAttr(p.id), head = `<div class="cb-item-h">▤ ${escapeHtml(p.titulo)}</div><div class="cb-item-intro">${mdLite(m.text || "")}</div>`;
     if (m.reorg) {
@@ -11940,7 +11944,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-22 20:20 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-22 20:40 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {

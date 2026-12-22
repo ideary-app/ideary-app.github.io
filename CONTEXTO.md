@@ -564,3 +564,4 @@ Pedido de Tomas: todo lo que usa IA tiene que adaptarse solo a los cambios de Ge
 - Causa: la copia local vivía solo en localStorage (~5 MB). Con ~6 MB de datos no entraba → ideas:null → al volver/reconectar no había nada que mostrar y el home quedaba vacío/"deslogueado" con overlay hasta bajar todo de Drive.
 - Ahora la copia completa se guarda SIEMPRE también en IndexedDB ("drivecache", `loadDriveCacheIdb`/`driveCacheMem`); readDriveCache usa localStorage o, si no entra, la de IndexedDB.
 - Arranque: primero carga la copia de IndexedDB, muestra los datos al toque con "Syncing…" y sincroniza en segundo plano; el overlay bloqueante solo aparece si no hay copia en el dispositivo.
+- Panel de Claude en mobile: título en una línea, 'Check now' en su propia fila abajo del texto, el modal se ajusta al contenido (sin hoja vacía gigante).
