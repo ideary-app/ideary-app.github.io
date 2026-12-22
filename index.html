@@ -3016,7 +3016,7 @@ SHIPPING CHANGES
       background-size: auto, 120px 70px !important;
       border-bottom: none !important;
       box-shadow: 0 6px 12px rgba(0,0,0,.25) !important;
-      padding: 12px 14px 22px !important;
+      padding: 6px 14px 16px !important;
     }
     [data-theme="dark"] .mobile-header { background-color: #b95447 !important; }
     /* zipper teeth + tape along the bottom */
@@ -4313,9 +4313,9 @@ SHIPPING CHANGES
   }
 
   /* iPhone installed app (status bar over the page): keep everything below the clock/notch */
-  .mobile-header { padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important; }
+  .mobile-header { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; }
   /* iOS blurs/dims a band under the clock in installed apps: give the search bar extra room there */
-  @media (display-mode: standalone) { .mobile-header { padding-top: calc(22px + env(safe-area-inset-top, 0px)) !important; } }
+  @media (display-mode: standalone) { .mobile-header { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; } }
   .sidebar { padding-top: env(safe-area-inset-top, 0px); }
   @media (max-width: 600px) {
     #pc-overlay .modal-box, #step-overlay .modal-box, #nc-overlay .modal-box, #chats-overlay .modal-box, #settings-overlay .modal-box { padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important; }
@@ -11944,7 +11944,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 5 * 60 * 1000);
 setTimeout(checkForUpdate, 4000);
 
-const DEPLOY_TIMESTAMP = "2026-12-22 20:40 UTC"; // auto-updated on each deploy
+const DEPLOY_TIMESTAMP = "2026-12-22 20:55 UTC"; // auto-updated on each deploy
 
 const CHANGELOG_DATA = [
   {
